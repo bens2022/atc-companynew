@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.name }}{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Pipeline Detail</p>
+            <h1>{{ record.name }}</h1>
+            <p class="muted">{{ record.company_name or record.client.company }}{% if record.location %} | {{ record.location }}{% endif %}</p>
+        </div>
+        <div class="inline-actions">
+            <a class="button button-secondary" href="{{ url_for('pipeline.list_pipeline_records') }}">Back</a>
+            <a class="button" href="{{ url_for('pipeline.edit_pipeline_record', record_id=record.id) }}">Edit Record</a>
+        </div>
+    </section>
+
+    <section class="dashboard-grid detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Record Overview</h2>
+            </div>
+            <div class="summary-stack">
+                <div class="summary-item">
+                    <div>
+                        <strong>Status</strong>
+                        <small>Current pipeline stage</small>
+                    </div>
+                    <span class="status-pill stage-{{ record.stage|lower }}">{{ record.stage }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Project Status</strong>
+                        <small>Construction execution status</small>
+                    </div>
+                    <span class="status-pill status-{{ record.project_status|lower|replace(' ', '-') }}">{{ record.project_status }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Client Name</strong>
+                        <small>Primary contact on the opportunity</small>
+                    </div>
+                    <span class="summary-value">{{ record.client_name or record.client.name }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Company Name</strong>
+                        <small>Linked commercial account</small>
+                    </div>
+                    <span class="summary-value">{{ record.company_name or record.client.company }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Phone</strong>
+                        <small>Contact number</small>
+                    </div>
+                    <span class="summary-value">{{ record.phone or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Email</strong>
+                        <small>Contact email address</small>
+                    </div>
+                    <span class="summary-value">{{ record.email or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Consultant</strong>
+                        <small>Assigned external contact</small>
+                    </div>
+                    <span class="summary-value">{{ record.consultant or 'Not assigned' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Project Type</strong>
+                        <small>Commercial scope</small>
+                    </div>
+                    <span class="summary-value">{{ record.project_type or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Project Code</strong>
+                        <small>Internal reference code</small>
+                    </div>
+                    <span class="summary-value">{{ record.project_code or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Year</strong>
+                        <small>Reference year</small>
+                    </div>
+                    <span class="summary-value">{{ record.year or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Sequence Number</strong>
+                        <small>Sequential tracking number</small>
+                    </div>
+                    <span class="summary-value">{{ record.sequence_number or 'Not set' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Follow Up Date</strong>
+                        <small>Next planned follow-up</small>
+                    </div>
+                    <span class="summary-value">{{ record.follow_up_date.strftime('%Y-%m-%d') if record.follow_up_date else 'Not scheduled' }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Progress</strong>
+                        <small>Current completion percentage</small>
+                    </div>
+                    <span class="summary-value">{{ record.progress }}%</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Description</h2>
+            </div>
+            <p class="text-block">{{ record.description or 'No description added yet.' }}</p>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="section-title">
+            <h2>Notes History</h2>
+        </div>
+        <div class="mini-list">
+            {% for note in notes %}
+                <article class="mini-item">
+                    <span>
+                        <strong>{{ note.created_at.strftime('%Y-%m-%d %H:%M') }}</strong>
+                        <small>{{ note.note }}</small>
+                    </span>
+                </article>
+            {% else %}
+                <p class="empty-state">No notes in history yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

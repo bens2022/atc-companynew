@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Excel{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Excel Import</p>
+            <h1>Upload Excel</h1>
+            <p class="muted">Select an Excel file and upload it into the system.</p>
+        </div>
+    </section>
+
+    <form method="post" enctype="multipart/form-data" class="panel project-form-shell">
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2>File Upload</h2>
+                <p class="muted">Accepted here as a standard file upload flow.</p>
+            </div>
+            <div class="form-grid">
+                <div class="field field-full">
+                    <label>Excel File</label>
+                    <input type="file" name="excel_file" accept=".xlsx" required>
+                </div>
+            </div>
+        </section>
+
+        <div class="actions">
+            <button type="submit" class="button">Upload</button>
+            <a class="button button-secondary" href="{{ url_for('main.dashboard') }}">Back to Dashboard</a>
+        </div>
+    </form>
+{% endblock %}

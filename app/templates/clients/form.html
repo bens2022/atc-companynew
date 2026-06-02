@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Client' if client else 'New Client' }}{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Client Record</p>
+            <h1>{{ 'Edit Client' if client else 'Add Client' }}</h1>
+            <p class="muted">Capture the client details your team needs.</p>
+        </div>
+    </section>
+
+    <form method="post" class="panel form-grid">
+        <div class="field">
+            <label>Name</label>
+            <input type="text" name="name" value="{{ client.name if client else '' }}" required>
+        </div>
+        <div class="field">
+            <label>Company</label>
+            <input type="text" name="company" value="{{ client.company if client else '' }}" required>
+        </div>
+        <div class="field">
+            <label>Email</label>
+            <input type="email" name="email" value="{{ client.email if client else '' }}" required>
+        </div>
+        <div class="field">
+            <label>Phone</label>
+            <input type="text" name="phone" value="{{ client.phone if client else '' }}">
+        </div>
+        <div class="field">
+            <label>Sales Responsible</label>
+            <input type="text" name="sales_responsible" value="{{ client.sales_responsible if client else '' }}">
+        </div>
+        <div class="field">
+            <label>Executive Manager</label>
+            <input type="text" name="executive_manager" value="{{ client.executive_manager if client else '' }}">
+        </div>
+        <div class="field">
+            <label>Status</label>
+            <select name="status">
+                {% for status in ['Active', 'Prospect', 'On Hold', 'Closed'] %}
+                    <option value="{{ status }}" {% if client and client.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field field-full">
+            <label>Notes</label>
+            <textarea name="notes" rows="6">{{ client.notes if client else '' }}</textarea>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button">{{ 'Save Changes' if client else 'Create Client' }}</button>
+            <a class="button button-secondary" href="{{ url_for('clients.list_clients') }}">Cancel</a>
+        </div>
+    </form>
+{% endblock %}

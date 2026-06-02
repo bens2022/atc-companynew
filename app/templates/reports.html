@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block head_extra %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Reporting</p>
+            <h1>Reports</h1>
+            <p class="muted">Review pipeline totals, sales performance, and follow-up reminders from one reporting page.</p>
+        </div>
+        <div class="dashboard-hero-actions">
+            <a class="button button-secondary" href="{{ url_for('main.export_full_report_csv') }}">Export Full CSV</a>
+        </div>
+    </section>
+
+    <section class="stats-grid reports-summary-grid">
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">TP</div>
+            <span>Total Projects</span>
+            <strong>{{ report_summary.total_projects }}</strong>
+            <small>100% of tracked pipeline records</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">LD</div>
+            <span>Leads</span>
+            <strong>{{ report_summary.leads }}</strong>
+            <small>{{ report_summary.leads_pct }}% of total projects</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon stat-icon-green">WN</div>
+            <span>Won</span>
+            <strong>{{ report_summary.won }}</strong>
+            <small>{{ report_summary.won_pct }}% of total projects</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon stat-icon-red">LS</div>
+            <span>Lost</span>
+            <strong>{{ report_summary.lost }}</strong>
+            <small>{{ report_summary.lost_pct }}% of total projects</small>
+        </article>
+    </section>
+
+    <section class="dashboard-grid charts-grid reports-chart-grid">
+        <article class="panel chart-panel reports-chart-panel">
+            <div class="section-title">
+                <h2>Pipeline Status Chart</h2>
+            </div>
+            <div class="reports-canvas-wrap">
+                <canvas id="pipelineStatusChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel chart-panel reports-chart-panel">
+            <div class="section-title">
+                <h2>Sales Performance Chart</h2>
+            </div>
+            <div class="reports-canvas-wrap reports-canvas-tall">
+                <canvas id="salesPerformanceChart"></canvas>
+            </div>
+        </article>
+    </section>
+
+    <section class="panel chart-panel reports-chart-panel">
+        <div class="section-title">
+            <h2>Follow-up Chart</h2>
+        </div>
+        <div class="reports-canvas-wrap">
+            <canvas id="followUpChart"></canvas>
+        </div>
+    </section>
+
+    <section class="panel reports-breakdown-panel">
+        <div class="section-title">
+            <h2>Insights</h2>
+        </div>
+        <div class="summary-stack">
+            <div class="summary-item">
+                <div>
+                    <strong>Top Location</strong>
+                    <small>Highest project volume by location</small>
+                </div>
+                <span class="summary-value">{{ top_location.location }} ({{ top_location.count }})</span>
+            </div>
+            <div class="summary-item">
+                <div>
+                    <strong>Top Project Type</strong>
+                    <small>Most common project type in pipeline</small>
+                </div>
+                <span class="summary-value">{{ top_project_type.project_type }} ({{ top_project_type.count }})</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard-grid detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Pipeline by Status</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>Status</span>
+                    <span>Count</span>
+                </div>
+                {% for row in pipeline_report_rows %}
+                    <div class="table-row">
+                        <span>
+                            <span class="status-pill stage-{{ row.status|lower }}">{{ row.status }}</span>
+                        </span>
+                        <span>{{ row.count }}</span>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No pipeline data available.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Projects by Location</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>Location</span>
+                    <span>Count</span>
+                </div>
+                {% for row in projects_by_location_rows %}
+                    <div class="table-row">
+                        <span>{{ row.location }}</span>
+                        <span>{{ row.count }}</span>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No location data available.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="panel reports-breakdown-panel">
+        <div class="section-title">
+            <h2>Projects by Project Type</h2>
+        </div>
+        <div class="table-list">
+            <div class="table-head">
+                <span>Project Type</span>
+                <span>Count</span>
+            </div>
+            {% for row in projects_by_project_type_rows %}
+                <div class="table-row">
+                    <span>{{ row.project_type }}</span>
+                    <span>{{ row.count }}</span>
+                </div>
+            {% else %}
+                <p class="empty-state">No project type data available.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="dashboard-grid detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Pipeline Report</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>Status</span>
+                    <span>Count</span>
+                </div>
+                {% for row in pipeline_report_rows %}
+                    <div class="table-row">
+                        <span>
+                            <span class="status-pill stage-{{ row.status|lower }}">{{ row.status }}</span>
+                        </span>
+                        <span>{{ row.count }}</span>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No pipeline data available.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Sales Performance</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>User</span>
+                    <span>Total Records</span>
+                    <span>Awarded</span>
+                    <span>Lost</span>
+                </div>
+                {% for row in sales_performance_rows %}
+                    <div class="table-row">
+                        <span>{{ row.username }}</span>
+                        <span>{{ row.total_records }}</span>
+                        <span>{{ row.awarded_count }}</span>
+                        <span>{{ row.lost_count }}</span>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No sales performance data available.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="dashboard-grid detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Today's Follow-ups</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>Record</span>
+                    <span>Client</span>
+                    <span>Status</span>
+                    <span>Follow Up Date</span>
+                </div>
+                {% for record in todays_follow_up_records %}
+                    <a class="table-row" href="{{ url_for('pipeline.pipeline_record_detail', record_id=record.id) }}">
+                        <span>{{ record.name }}</span>
+                        <span>{{ record.client.company }}</span>
+                        <span>{{ record.stage }}</span>
+                        <span>{{ record.follow_up_date.strftime('%Y-%m-%d') if record.follow_up_date else 'Not set' }}</span>
+                    </a>
+                {% else %}
+                    <p class="empty-state">No follow-ups scheduled for today.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Overdue Follow-ups</h2>
+            </div>
+            <div class="table-list">
+                <div class="table-head">
+                    <span>Record</span>
+                    <span>Client</span>
+                    <span>Status</span>
+                    <span>Follow Up Date</span>
+                </div>
+                {% for record in overdue_follow_up_records %}
+                    <a class="table-row" href="{{ url_for('pipeline.pipeline_record_detail', record_id=record.id) }}">
+                        <span>{{ record.name }}</span>
+                        <span>{{ record.client.company }}</span>
+                        <span>{{ record.stage }}</span>
+                        <span>{{ record.follow_up_date.strftime('%Y-%m-%d') if record.follow_up_date else 'Not set' }}</span>
+                    </a>
+                {% else %}
+                    <p class="empty-state">No overdue follow-ups.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <script>
+        (() => {
+            if (typeof Chart === "undefined") {
+                return;
+            }
+
+            const pipelineLabels = {{ pipeline_report_rows | map(attribute='status') | list | tojson }};
+            const pipelineCounts = {{ pipeline_report_rows | map(attribute='count') | list | tojson }};
+
+            const salesLabels = {{ sales_performance_rows | map(attribute='username') | list | tojson }};
+            const salesTotals = {{ sales_performance_rows | map(attribute='total_records') | list | tojson }};
+            const salesAwarded = {{ sales_performance_rows | map(attribute='awarded_count') | list | tojson }};
+            const salesLost = {{ sales_performance_rows | map(attribute='lost_count') | list | tojson }};
+
+            const followUpLabels = ["Today", "Overdue"];
+            const followUpCounts = [{{ todays_follow_up_records|length }}, {{ overdue_follow_up_records|length }}];
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#1f2c24",
+                            font: {
+                                family: "'Segoe UI Variable Text', 'Aptos', 'Segoe UI', sans-serif",
+                                weight: "600"
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#617265" },
+                        grid: { color: "rgba(42, 69, 52, 0.08)" }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: "#617265", precision: 0 },
+                        grid: { color: "rgba(42, 69, 52, 0.08)" }
+                    }
+                }
+            };
+
+            new Chart(document.getElementById("pipelineStatusChart"), {
+                type: "pie",
+                data: {
+                    labels: pipelineLabels,
+                    datasets: [{
+                        data: pipelineCounts,
+                        backgroundColor: ["#707980", "#9f7b2f", "#346ea8", "#835d26", "#2f7a4e", "#b14b3f"],
+                        borderColor: "#fcf8ef",
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                color: "#1f2c24",
+                                font: {
+                                    family: "'Segoe UI Variable Text', 'Aptos', 'Segoe UI', sans-serif",
+                                    weight: "600"
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById("salesPerformanceChart"), {
+                type: "bar",
+                data: {
+                    labels: salesLabels,
+                    datasets: [
+                        {
+                            label: "Total",
+                            data: salesTotals,
+                            backgroundColor: "#1f4d3a",
+                            borderRadius: 10
+                        },
+                        {
+                            label: "Awarded",
+                            data: salesAwarded,
+                            backgroundColor: "#2f7a4e",
+                            borderRadius: 10
+                        },
+                        {
+                            label: "Lost",
+                            data: salesLost,
+                            backgroundColor: "#b14b3f",
+                            borderRadius: 10
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+
+            new Chart(document.getElementById("followUpChart"), {
+                type: "bar",
+                data: {
+                    labels: followUpLabels,
+                    datasets: [{
+                        label: "Records",
+                        data: followUpCounts,
+                        backgroundColor: ["#346ea8", "#b14b3f"],
+                        borderRadius: 12
+                    }]
+                },
+                options: commonOptions
+            });
+        })();
+    </script>
+{% endblock %}

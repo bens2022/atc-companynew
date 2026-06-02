@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Pipeline Record' if record else 'New Pipeline Record' }}{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Pipeline Record</p>
+            <h1>{{ 'Edit Pipeline Record' if record else 'Create Pipeline Record' }}</h1>
+            <p class="muted">Track construction opportunities from lead through award before converting them into live projects.</p>
+        </div>
+    </section>
+
+    <form method="post" class="panel project-form-shell">
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2>Record Details</h2>
+                <p class="muted">Capture the commercial details, follow-up schedule, and construction setup.</p>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label>Record Name</label>
+                    <input type="text" id="record-name-preview" name="name" value="{{ record.name if record else '' }}" readonly>
+                </div>
+                <div class="field">
+                    <label>Client</label>
+                    <div class="field-with-action">
+                        <select id="pipeline-client-select" name="client_id" required>
+                            {% for client in clients %}
+                                <option
+                                    value="{{ client.id }}"
+                                    data-client-name="{{ client.name }}"
+                                    data-company-name="{{ client.company }}"
+                                    data-phone="{{ client.phone or '' }}"
+                                    data-email="{{ client.email or '' }}"
+                                    {% if record and record.client_id == client.id %}selected{% endif %}
+                                >
+                                    {{ client.name }} - {{ client.company }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="button button-secondary" id="open-client-modal">+ Add Client</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Company Name</label>
+                    <input type="text" name="company_name" value="{{ record.company_name if record else '' }}">
+                </div>
+                <div class="field">
+                    <label>Client Name</label>
+                    <input type="text" name="client_name" value="{{ record.client_name if record else '' }}">
+                </div>
+                <div class="field">
+                    <label>Phone</label>
+                    <input type="text" name="phone" value="{{ record.phone if record else '' }}">
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" name="email" value="{{ record.email if record else '' }}">
+                </div>
+                <div class="field">
+                    <label>Consultant</label>
+                    <input type="text" name="consultant" value="{{ record.consultant if record else '' }}">
+                </div>
+                <div class="field">
+                    <label>Location</label>
+                    {% set selected_location = record.location if record else '' %}
+                    <select name="location" id="project-code-location">
+                        <option value="">Select location</option>
+                        {% for option in ['rdh', 'abh', 'qas', 'ged'] %}
+                            <option value="{{ option }}" {% if selected_location == option %}selected{% endif %}>{{ option|upper }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Pipeline Status</label>
+                    <select name="stage">
+                        {% for stage in pipeline_stages %}
+                            <option value="{{ stage }}" {% if record and record.stage == stage %}selected{% endif %}>{{ stage }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Project Type</label>
+                    {% set selected_project_type = record.project_type if record else '' %}
+                    <select name="project_type" id="project-code-type">
+                        <option value="">Select project type</option>
+                        {% for option in ['ff', 'lc', 'hvac', 'plu', 'mep', 'civ'] %}
+                            <option value="{{ option }}" {% if selected_project_type == option %}selected{% endif %}>{{ option|upper }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Year</label>
+                    <input type="number" id="project-code-year" name="year" step="1" value="{{ record.year if record and record.year is not none else '' }}">
+                </div>
+                <div class="field">
+                    <label>Project Code</label>
+                    <input type="text" id="project-code-preview" value="{{ preview_project_code if preview_project_code else 'Select location, year, and type' }}" readonly>
+                </div>
+                <div class="field">
+                    <label>Sequence Number</label>
+                    <input type="text" id="project-sequence-preview" value="{{ '%04d'|format(preview_sequence) if preview_sequence else 'Auto-generated' }}" readonly>
+                </div>
+                <div class="field">
+                    <label>Project Status</label>
+                    <select name="project_status">
+                        {% for status in project_statuses %}
+                            <option value="{{ status }}" {% if record and record.project_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Progress (%)</label>
+                    <input type="number" name="progress" min="0" max="100" step="1" value="{{ record.progress if record else 0 }}" required>
+                </div>
+                <div class="field">
+                    <label>Start Date</label>
+                    <input type="date" name="start_date" value="{{ record.start_date.strftime('%Y-%m-%d') if record and record.start_date else '' }}">
+                </div>
+                <div class="field">
+                    <label>End Date</label>
+                    <input type="date" name="end_date" value="{{ record.end_date.strftime('%Y-%m-%d') if record and record.end_date else '' }}">
+                </div>
+                <div class="field">
+                    <label>Follow Up Date</label>
+                    <input type="date" name="follow_up_date" value="{{ record.follow_up_date.strftime('%Y-%m-%d') if record and record.follow_up_date else '' }}">
+                </div>
+                <div class="field">
+                    <label>Budget</label>
+                    <input type="number" step="0.01" name="budget" value="{{ record.budget if record and record.budget is not none else '' }}">
+                </div>
+                <div class="field field-full">
+                    <label>Description</label>
+                    <textarea name="description" rows="5" {% if record %}readonly{% endif %}>{{ record.description if record else '' }}</textarea>
+                </div>
+                {% if record %}
+                    <div class="field field-full">
+                        <label>Add Note</label>
+                        <textarea name="new_note" rows="4" placeholder="Add a new follow-up note. It will be appended to history."></textarea>
+                    </div>
+                {% else %}
+                    <div class="field field-full">
+                        <label>Initial Note</label>
+                        <textarea name="notes" rows="4" placeholder="Optional note for the initial pipeline record."></textarea>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+        <div class="actions">
+            <button type="submit" class="button">{{ 'Save Changes' if record else 'Create Record' }}</button>
+            <a class="button button-secondary" href="{{ url_for('pipeline.list_pipeline_records') }}">Back</a>
+        </div>
+    </form>
+
+    <div class="modal-backdrop hidden" id="client-modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div>
+                    <h2>New Client</h2>
+                    <p class="muted">Create a client and insert it directly into this pipeline record.</p>
+                </div>
+                <button type="button" class="modal-close" id="close-client-modal" aria-label="Close">×</button>
+            </div>
+
+            <form id="quick-client-form" class="stack-form compact-form">
+                <div class="form-grid">
+                    <div class="field">
+                        <label>Client Name</label>
+                        <input type="text" name="name" required>
+                    </div>
+                    <div class="field">
+                        <label>Company Name</label>
+                        <input type="text" name="company" required>
+                    </div>
+                    <div class="field">
+                        <label>Email</label>
+                        <input type="email" name="email" required>
+                    </div>
+                    <div class="field">
+                        <label>Phone</label>
+                        <input type="text" name="phone">
+                    </div>
+                    <div class="field field-full">
+                        <label>Notes</label>
+                        <textarea name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <p class="modal-feedback muted" id="client-modal-feedback"></p>
+                <div class="actions">
+                    <button type="submit" class="button">Save Client</button>
+                    <button type="button" class="button button-secondary" id="cancel-client-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const locationInput = document.getElementById("project-code-location");
+            const typeInput = document.getElementById("project-code-type");
+            const yearInput = document.getElementById("project-code-year");
+            const projectCodePreview = document.getElementById("project-code-preview");
+            const sequencePreview = document.getElementById("project-sequence-preview");
+            const recordNamePreview = document.getElementById("record-name-preview");
+            const previewSequence = {{ preview_sequence|tojson }};
+
+            const updateProjectCodePreview = () => {
+                if (!projectCodePreview || !sequencePreview) {
+                    return;
+                }
+
+                const location = (locationInput?.value || "").trim().toUpperCase();
+                const projectType = (typeInput?.value || "").trim().toUpperCase();
+                const year = (yearInput?.value || "").trim();
+                const sequence = String(previewSequence || "").padStart(4, "0");
+
+                sequencePreview.value = sequence || "Auto-generated";
+
+                if (!location || !projectType || !year) {
+                    projectCodePreview.value = "Select location, year, and type";
+                    return;
+                }
+
+                projectCodePreview.value = `PR${sequence}${location}${year}${projectType}`;
+            };
+
+            const updateRecordNamePreview = () => {
+                if (!recordNamePreview) {
+                    return;
+                }
+                const company = (companyNameInput?.value || "").trim();
+                const projectType = (typeInput?.value || "").trim().toUpperCase();
+                recordNamePreview.value = company && projectType ? `${company} - ${projectType}` : company || projectType;
+            };
+
+            locationInput?.addEventListener("change", updateProjectCodePreview);
+            typeInput?.addEventListener("change", updateProjectCodePreview);
+            yearInput?.addEventListener("input", updateProjectCodePreview);
+            updateProjectCodePreview();
+
+            const openButton = document.getElementById("open-client-modal");
+            const closeButton = document.getElementById("close-client-modal");
+            const cancelButton = document.getElementById("cancel-client-modal");
+            const backdrop = document.getElementById("client-modal-backdrop");
+            const form = document.getElementById("quick-client-form");
+            const feedback = document.getElementById("client-modal-feedback");
+            const clientSelect = document.getElementById("pipeline-client-select");
+            const companyNameInput = document.querySelector('input[name="company_name"]');
+            const clientNameInput = document.querySelector('input[name="client_name"]');
+            const phoneInput = document.querySelector('input[name="phone"]');
+            const emailInput = document.querySelector('input[name="email"]');
+
+            if (!openButton || !backdrop || !form || !clientSelect) {
+                return;
+            }
+
+            const fillClientFields = () => {
+                const selectedOption = clientSelect.selectedOptions[0];
+                if (!selectedOption) {
+                    return;
+                }
+
+                if (companyNameInput) {
+                    companyNameInput.value = selectedOption.dataset.companyName || "";
+                }
+                if (clientNameInput) {
+                    clientNameInput.value = selectedOption.dataset.clientName || "";
+                }
+                if (phoneInput) {
+                    phoneInput.value = selectedOption.dataset.phone || "";
+                }
+                if (emailInput) {
+                    emailInput.value = selectedOption.dataset.email || "";
+                }
+                updateRecordNamePreview();
+            };
+
+            const setFeedback = (message, isError = false) => {
+                feedback.textContent = message || "";
+                feedback.classList.toggle("modal-feedback-error", isError);
+                feedback.classList.toggle("modal-feedback-success", Boolean(message) && !isError);
+            };
+
+            const openModal = () => {
+                backdrop.classList.remove("hidden");
+                document.body.classList.add("modal-open");
+                setFeedback("");
+            };
+
+            const closeModal = () => {
+                backdrop.classList.add("hidden");
+                document.body.classList.remove("modal-open");
+                setFeedback("");
+                form.reset();
+            };
+
+            openButton.addEventListener("click", openModal);
+            closeButton?.addEventListener("click", closeModal);
+            cancelButton?.addEventListener("click", closeModal);
+            clientSelect.addEventListener("change", fillClientFields);
+            companyNameInput?.addEventListener("input", updateRecordNamePreview);
+            typeInput?.addEventListener("change", updateRecordNamePreview);
+            fillClientFields();
+            updateRecordNamePreview();
+
+            backdrop.addEventListener("click", (event) => {
+                if (event.target === backdrop) {
+                    closeModal();
+                }
+            });
+
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                setFeedback("Saving client...");
+
+                const formData = new FormData(form);
+
+                try {
+                    const response = await fetch("{{ url_for('clients.quick_create_client') }}", {
+                        method: "POST",
+                        body: formData,
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || !payload.ok) {
+                        setFeedback(payload.message || "Could not create the client.", true);
+                        return;
+                    }
+
+                    const option = document.createElement("option");
+                    option.value = payload.client.id;
+                    option.dataset.clientName = payload.client.name;
+                    option.dataset.companyName = payload.client.company;
+                    option.dataset.phone = payload.client.phone || "";
+                    option.dataset.email = payload.client.email || "";
+                    option.textContent = `${payload.client.name} - ${payload.client.company}`;
+                    option.selected = true;
+                    clientSelect.appendChild(option);
+                    clientSelect.value = String(payload.client.id);
+                    fillClientFields();
+
+                    setFeedback(payload.message || "Client created successfully.");
+                    window.setTimeout(closeModal, 500);
+                } catch (error) {
+                    setFeedback("Could not create the client. Please try again.", true);
+                }
+            });
+        })();
+    </script>
+{% endblock %}

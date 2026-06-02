@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Add User{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">User Management</p>
+            <h1>Add User</h1>
+            <p class="muted">Create a new system user and assign the correct role.</p>
+        </div>
+    </section>
+
+    <div class="dashboard-grid">
+        <form method="post" class="panel form-grid">
+            <div class="field">
+                <label>Username</label>
+                <input type="text" name="username" required>
+            </div>
+            <div class="field">
+                <label>Role</label>
+                <select name="role" required>
+                    {% for role in roles %}
+                        <option value="{{ role }}">{{ role|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field field-full">
+                <label>Password</label>
+                <input type="password" name="password" required>
+            </div>
+            <div class="actions">
+                <button type="submit" class="button">Create User</button>
+                <a class="button button-secondary" href="{{ url_for('main.dashboard') }}">Back</a>
+            </div>
+        </form>
+
+        <section class="panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">Access Control</p>
+                    <h2>Existing Users</h2>
+                </div>
+            </div>
+
+            <div class="table-list">
+                <div class="table-head">
+                    <span>User</span>
+                    <span>Role</span>
+                    <span>Access</span>
+                    <span>Actions</span>
+                </div>
+
+                {% for user in users %}
+                    <div class="table-row">
+                        <div>
+                            <strong>{{ user.username }}</strong>
+                        </div>
+                        <div>{{ user.role|default('admin')|title }}</div>
+                        <div>
+                            <span class="status-pill">{{ 'Admin' if user.is_admin else 'Standard' }}</span>
+                        </div>
+                        <div class="inline-actions">
+                            {% if current_user.role|default('admin') == 'admin' %}
+                                {% if user.id == current_user.id %}
+                                    <button type="button" class="button button-secondary" disabled>Current User</button>
+                                {% else %}
+                                    <form method="post" action="{{ url_for('main.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this user?');">
+                                        <button type="submit" class="button button-danger">Delete</button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                <span class="muted">Restricted</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No users available.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

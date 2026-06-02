@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial Expired | Antar Al Gharbiya Trading Company</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="landing-body">
+    <section class="auth-wrap">
+        <div class="panel auth-panel trial-panel">
+            <p class="eyebrow">License Required</p>
+            {% if trial_status.block_reason == "clock_rollback_detected" %}
+                <h1>System date rollback detected</h1>
+                <p class="muted">
+                    App access has been blocked because the system date appears to have been changed backward.
+                </p>
+            {% else %}
+                <h1>Trial expired - please activate</h1>
+                <p class="muted">
+                    This installation has reached the end of its {{ trial_status.trial_days }}-day trial period.
+                    Activate the system to restore access.
+                </p>
+            {% endif %}
+            {% if trial_status.start_date and trial_status.expiry_date %}
+                <div class="trial-meta">
+                    <span>Trial started: {{ trial_status.start_date.strftime("%Y-%m-%d") }}</span>
+                    <span>Expired on: {{ trial_status.expiry_date.strftime("%Y-%m-%d") }}</span>
+                    {% if trial_status.last_run_date %}
+                        <span>Last recorded run: {{ trial_status.last_run_date.strftime("%Y-%m-%d") }}</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</body>
+</html>

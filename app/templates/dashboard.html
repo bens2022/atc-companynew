@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Antar Al Gharbiya Trading Company{% endblock %}
+
+{% block content %}
+    <section class="page-header dashboard-hero">
+        <div>
+            <p class="eyebrow">Company Overview</p>
+            <h1>Welcome to Antar Al Gharbiya Trading Company Dashboard</h1>
+            <p class="muted">Track construction performance, monitor delivery risk, and review live project progress from one premium control center.</p>
+        </div>
+        <div class="dashboard-hero-actions">
+            <a class="button" href="{{ url_for('projects.create_project_page') }}">New Project</a>
+            <a class="button button-secondary" href="/upload-excel">Upload Excel</a>
+            <a class="button button-secondary" href="{{ url_for('main.export_projects_pdf') }}">Export PDF</a>
+            <a class="button button-secondary" href="{{ url_for('clients.create_client') }}">Add Client</a>
+        </div>
+    </section>
+
+    <section class="stats-grid dashboard-stats">
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">TP</div>
+            <span>Total Projects</span>
+            <strong>{{ stats.total_projects }}</strong>
+            <small>All construction records</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">PC</div>
+            <span>Project Count</span>
+            <strong>{{ stats.project_count }}</strong>
+            <small>Current live project volume</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">PL</div>
+            <span>Pipeline Count</span>
+            <strong>{{ stats.pipeline_records }}</strong>
+            <small>Records in the project pipeline</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon stat-icon-blue">IP</div>
+            <span>Active Projects</span>
+            <strong>{{ stats.active_projects }}</strong>
+            <small>Currently in progress</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon">TF</div>
+            <span>Today's Follow-ups</span>
+            <strong>{{ stats.todays_follow_ups }}</strong>
+            <small>Pipeline records due today</small>
+        </article>
+        <article class="stat-card premium-stat">
+            <div class="stat-icon stat-icon-red">OF</div>
+            <span>Overdue Follow-ups</span>
+            <strong>{{ stats.overdue_follow_ups }}</strong>
+            <small>Pipeline records past due</small>
+        </article>
+    </section>
+
+    <section class="dashboard-grid charts-grid">
+        <article class="panel chart-panel">
+            <div class="section-title">
+                <h2>Projects by Status</h2>
+            </div>
+
+            <div class="bar-chart">
+                {% for label, count in status_counts.items() %}
+                    {% set percentage = ((count / stats.total_projects) * 100)|round(1) if stats.total_projects else 0 %}
+                    <div class="bar-chart-row">
+                        <div class="bar-chart-meta">
+                            <span>{{ label }}</span>
+                            <strong>{{ count }}</strong>
+                        </div>
+                        <div class="bar-chart-track">
+                            <div class="bar-chart-fill status-{{ label|lower|replace(' ', '-') }}" style="width: {{ percentage }}%;"></div>
+                        </div>
+                        <small>{{ percentage }}%</small>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel chart-panel">
+            <div class="section-title">
+                <h2>Project Distribution</h2>
+            </div>
+
+            <div class="pie-chart-layout">
+                <div
+                    class="pie-chart"
+                    style="background: conic-gradient(
+                        {% for segment in chart_segments %}
+                            {{ segment.color }} {{ segment.start }}% {{ segment.end }}%{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    );"
+                >
+                    <div class="pie-chart-center">
+                        <strong>{{ stats.total_projects }}</strong>
+                        <small>Total</small>
+                    </div>
+                </div>
+
+                <div class="pie-chart-legend">
+                    {% for segment in chart_segments %}
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background: {{ segment.color }};"></span>
+                            <span>{{ segment.label }}</span>
+                            <strong>{{ segment.count }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <section class="panel pipeline-dashboard-panel">
+        <div class="section-title">
+            <div>
+                <h2>Pipeline by Status</h2>
+                <p class="muted">Monitor how opportunities are moving from lead stage through award and loss.</p>
+            </div>
+        </div>
+
+        <div class="pipeline-status-grid">
+            {% for label, count in pipeline_status_counts.items() %}
+                <article class="pipeline-status-card stage-{{ label|lower }}">
+                    <span>{{ label }}</span>
+                    <strong>{{ count }}</strong>
+                    <small>
+                        {{ ((count / stats.pipeline_records) * 100)|round(0)|int if stats.pipeline_records else 0 }}% of pipeline
+                    </small>
+                </article>
+            {% endfor %}
+        </div>
+
+        <div class="bar-chart pipeline-bar-chart">
+            {% for label, count in pipeline_status_counts.items() %}
+                {% set percentage = ((count / stats.pipeline_records) * 100)|round(1) if stats.pipeline_records else 0 %}
+                <div class="bar-chart-row">
+                    <div class="bar-chart-meta">
+                        <span>{{ label }}</span>
+                        <strong>{{ count }}</strong>
+                    </div>
+                    <div class="bar-chart-track">
+                        <div class="bar-chart-fill pipeline-{{ label|lower }}" style="width: {{ percentage }}%;"></div>
+                    </div>
+                    <small>{{ percentage }}%</small>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="dashboard-grid premium-dashboard-grid">
+        <article class="panel dashboard-table-panel">
+            <div class="section-title">
+                <h2>Recent Projects</h2>
+                <a class="button button-secondary" href="{{ url_for('projects.list_projects') }}">View All</a>
+            </div>
+
+            <div class="projects-table">
+                <div class="projects-table-head">
+                    <span>Project Name</span>
+                    <span>Client</span>
+                    <span>Status</span>
+                    <span>Progress</span>
+                    <span>Start Date</span>
+                    <span>End Date</span>
+                </div>
+
+                {% for project in recent_projects %}
+                    <a class="projects-table-row" href="{{ url_for('projects.project_detail', project_id=project.id) }}">
+                        <span class="projects-name-cell">
+                            <strong>{{ project.name }}</strong>
+                        </span>
+                        <span>{{ project.client_name }}</span>
+                        <span>
+                            <span class="status-pill status-{{ project.status|lower|replace(' ', '-') }}">{{ project.status }}</span>
+                        </span>
+                        <span>
+                            <div class="progress-meta">
+                                <strong>{{ project.progress }}%</strong>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill status-{{ project.status|lower|replace(' ', '-') }}" style="width: {{ project.progress }}%;"></div>
+                            </div>
+                        </span>
+                        <span>{{ project.start_date }}</span>
+                        <span>{{ project.end_date }}</span>
+                    </a>
+                {% else %}
+                    <p class="empty-state">No projects yet.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel dashboard-summary-panel">
+            <div class="section-title">
+                <h2>Execution Snapshot</h2>
+            </div>
+
+            <div class="summary-stack">
+                <div class="summary-item">
+                    <div>
+                        <strong>Pipeline Health</strong>
+                        <small>Active versus delayed execution</small>
+                    </div>
+                    <span class="summary-value">{{ stats.active_projects }} / {{ stats.delayed_projects }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Delivery Rate</strong>
+                        <small>Completed out of total projects</small>
+                    </div>
+                    <span class="summary-value">
+                        {{ ((stats.completed_projects / stats.total_projects) * 100)|round(0)|int if stats.total_projects else 0 }}%
+                    </span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Operational Focus</strong>
+                        <small>Projects currently moving on site</small>
+                    </div>
+                    <span class="summary-value">{{ stats.active_projects }}</span>
+                </div>
+                <div class="summary-item">
+                    <div>
+                        <strong>Pipeline Volume</strong>
+                        <small>Records waiting across the pipeline</small>
+                    </div>
+                    <span class="summary-value">{{ stats.pipeline_records }}</span>
+                </div>
+            </div>
+
+            <div class="status-legend">
+                <div class="legend-item"><span class="legend-dot legend-planned"></span>Planned</div>
+                <div class="legend-item"><span class="legend-dot legend-in-progress"></span>In Progress</div>
+                <div class="legend-item"><span class="legend-dot legend-completed"></span>Completed</div>
+                <div class="legend-item"><span class="legend-dot legend-delayed"></span>Delayed</div>
+            </div>
+        </article>
+    </section>
+{% endblock %}

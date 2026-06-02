@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Projects{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Construction</p>
+            <h1>Projects</h1>
+            <p class="muted">Track site timelines, client ownership, and project status.</p>
+        </div>
+        <a class="button" href="{{ url_for('projects.create_project_page') }}">New Project</a>
+    </section>
+
+    <section class="panel">
+        <form method="get" class="toolbar">
+            <input type="search" name="q" placeholder="Search by project, location, or client" value="{{ query }}">
+            <select name="status">
+                <option value="">All statuses</option>
+                {% for status in statuses %}
+                    <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="button">Filter</button>
+        </form>
+
+        <div class="table-list">
+            <div class="table-head">
+                <span>Project</span>
+                <span>Client</span>
+                <span>Location</span>
+                <span>Timeline</span>
+                <span>Status</span>
+            </div>
+            {% for project in projects %}
+                <a class="table-row" href="{{ url_for('projects.project_detail', project_id=project.id) }}">
+                    <span>
+                        <strong>{{ project.name }}</strong>
+                        <small>{{ project.description or 'Construction project record' }}</small>
+                    </span>
+                    <span>{{ project.client.company }}</span>
+                    <span>{{ project.location or 'Not set' }}</span>
+                    <span>
+                        {% if project.start_date %}{{ project.start_date.strftime('%Y-%m-%d') }}{% else %}TBD{% endif %}
+                        -
+                        {% if project.end_date %}{{ project.end_date.strftime('%Y-%m-%d') }}{% else %}TBD{% endif %}
+                    </span>
+                    <span>{{ project.status }}</span>
+                </a>
+            {% else %}
+                <p class="empty-state">No construction projects found.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

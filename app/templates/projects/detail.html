@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+    <section class="page-header split">
+        <div>
+            <p class="eyebrow">Construction Project</p>
+            <h1>{{ project.name }}</h1>
+            <p class="muted">
+                {{ project.client.name }} - {{ project.client.company }}
+                {% if project.location %} | {{ project.location }}{% endif %}
+            </p>
+        </div>
+        <div class="inline-actions">
+            <a class="button" href="{{ url_for('projects.edit_project_page', project_id=project.id) }}">Edit Project</a>
+            <form method="post" action="{{ url_for('projects.delete_project_page', project_id=project.id) }}" onsubmit="return confirm('Delete this construction project?');">
+                <button type="submit" class="button button-danger">Delete Project</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Schedule</h2>
+                <span class="status-pill">{{ project.status }}</span>
+            </div>
+            <p class="text-block">
+                Start: {{ project.start_date.strftime('%Y-%m-%d') if project.start_date else 'Not set' }}<br>
+                End: {{ project.end_date.strftime('%Y-%m-%d') if project.end_date else 'Not set' }}<br>
+                Budget: {{ project.budget if project.budget is not none else 'Not set' }}
+            </p>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Client Link</h2>
+            </div>
+            <p class="text-block">
+                Client: <a href="{{ url_for('clients.client_detail', client_id=project.client_id) }}">{{ project.client.name }}</a><br>
+                Company: {{ project.client.company }}<br>
+                Email: {{ project.client.email }}
+            </p>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="section-title">
+            <h2>Description</h2>
+        </div>
+        <p class="text-block">{{ project.description or 'No project description added yet.' }}</p>
+    </section>
+
+    <section class="stacked-panels">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Files</h2>
+            </div>
+            <div class="mini-list">
+                {% for file in project.files %}
+                    <div class="mini-item">
+                        <div>
+                            <strong>{{ file.title }}</strong>
+                            <small>{{ file.original_name }}</small>
+                        </div>
+                        <div class="inline-actions">
+                            <a class="button button-secondary" href="{{ url_for('clients.download_project_file', file_id=file.id) }}">Download</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No files uploaded for this project.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Reports</h2>
+            </div>
+            <div class="mini-list">
+                {% for report in project.reports %}
+                    <div class="mini-item">
+                        <div>
+                            <strong>{{ report.title }}</strong>
+                            <small>{{ report.summary or 'No summary' }}</small>
+                        </div>
+                        <div class="inline-actions">
+                            {% if report.stored_name %}
+                                <a class="button button-secondary" href="{{ url_for('clients.download_project_report', report_id=report.id) }}">Download</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No reports attached to this project.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+{% endblock %}

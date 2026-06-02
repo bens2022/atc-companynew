@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Antar Al Gharbiya Trading Company{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <div class="page-shell">
+        <aside class="sidebar">
+            <a class="brand" href="{{ url_for('main.dashboard') if current_user.is_authenticated else url_for('main.index') }}">
+                <img class="brand-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Antar Al Gharbiya Trading Company logo">
+                <div>
+                    <strong>Antar Al Gharbiya Trading Company</strong>
+                    <small>Construction Management System</small>
+                </div>
+            </a>
+
+            {% if current_user.is_authenticated %}
+                <nav class="nav">
+                    <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('main.reports') }}">Reports</a>
+                    {% if current_user.role|default('admin') == 'admin' %}
+                        <a href="{{ url_for('main.add_user') }}">Add User</a>
+                    {% endif %}
+                    <a href="{{ url_for('clients.list_clients') }}">Clients</a>
+                    <a href="{{ url_for('pipeline.list_pipeline_records') }}">Pipeline</a>
+                    <a href="{{ url_for('projects.list_projects') }}">Projects</a>
+                </nav>
+            {% endif %}
+        </aside>
+
+        <main class="content">
+            <header class="topbar">
+                <div class="topbar-brand">
+                    <img class="topbar-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Antar Al Gharbiya Trading Company logo">
+                    <div>
+                    <p class="topbar-label">Antar Al Gharbiya Trading Company</p>
+                    <h1 class="topbar-title">Construction Management System</h1>
+                    </div>
+                </div>
+                {% if current_user.is_authenticated %}
+                    <div class="topbar-meta">
+                        <span class="topbar-welcome">Welcome <strong>{{ current_user.username|replace('.', ' ')|replace('_', ' ')|title }}</strong></span>
+                        <form action="{{ url_for('auth.logout') }}" method="post" class="topbar-logout-form">
+                            <button type="submit" class="button button-danger button-logout">Sign Out</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

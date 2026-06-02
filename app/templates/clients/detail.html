@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client.name }}{% endblock %}
+
+{% block content %}
+    <section class="page-header split">
+        <div>
+            <p class="eyebrow">Client Profile</p>
+            <h1>{{ client.name }}</h1>
+            <p class="muted">{{ client.company }} • {{ client.email }}{% if client.phone %} • {{ client.phone }}{% endif %}</p>
+        </div>
+        <div class="inline-actions">
+            <a class="button" href="{{ url_for('clients.edit_client', client_id=client.id) }}">Edit Client</a>
+            <form method="post" action="{{ url_for('clients.delete_client', client_id=client.id) }}" onsubmit="return confirm('Delete this client and all related data?');">
+                <button type="submit" class="button button-danger">Delete Client</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="detail-grid">
+        <article class="panel">
+            <div class="section-title">
+                <h2>Client Notes</h2>
+                <span class="status-pill">{{ client.status }}</span>
+            </div>
+            <p class="text-block">{{ client.notes or 'No notes added yet.' }}</p>
+        </article>
+
+        <article class="panel">
+            <div class="section-title">
+                <h2>Add Project</h2>
+            </div>
+            <form method="post" action="{{ url_for('clients.create_project', client_id=client.id) }}" class="stack-form">
+                <label>Project Name</label>
+                <input type="text" name="name" required>
+
+                <label>Location</label>
+                <input type="text" name="location" placeholder="Site address or area">
+
+                <label>Description</label>
+                <textarea name="description" rows="3"></textarea>
+
+                <label>Status</label>
+                <select name="status">
+                    {% for status in project_statuses %}
+                        <option>{{ status }}</option>
+                    {% endfor %}
+                </select>
+
+                <label>Start Date</label>
+                <input type="date" name="start_date">
+
+                <label>End Date</label>
+                <input type="date" name="end_date">
+
+                <label>Progress (%)</label>
+                <input type="number" name="progress" min="0" max="100" step="1" value="0" required>
+
+                <label>Budget</label>
+                <input type="number" step="0.01" name="budget">
+
+                <button type="submit" class="button">Create Project</button>
+            </form>
+        </article>
+    </section>
+
+    <section class="stacked-panels">
+        {% for project in projects %}
+            <article class="panel project-card">
+                <div class="section-title">
+                    <div>
+                        <h2><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a></h2>
+                        <p class="muted">{{ project.status }}{% if project.deadline %} • Due {{ project.deadline.strftime('%Y-%m-%d') }}{% endif %}</p>
+                    </div>
+                    <form method="post" action="{{ url_for('clients.delete_project', project_id=project.id) }}" onsubmit="return confirm('Delete this project?');">
+                        <button type="submit" class="button button-danger">Delete Project</button>
+                    </form>
+                </div>
+
+                <form method="post" action="{{ url_for('clients.edit_project', project_id=project.id) }}" class="form-grid compact-form">
+                    <div class="field">
+                        <label>Name</label>
+                        <input type="text" name="name" value="{{ project.name }}" required>
+                    </div>
+                    <div class="field">
+                        <label>Location</label>
+                        <input type="text" name="location" value="{{ project.location or '' }}">
+                    </div>
+                    <div class="field">
+                        <label>Status</label>
+                        <select name="status">
+                            {% for status in project_statuses %}
+                                <option value="{{ status }}" {% if project.status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" value="{{ project.start_date.strftime('%Y-%m-%d') if project.start_date else '' }}">
+                    </div>
+                    <div class="field">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" value="{{ project.end_date.strftime('%Y-%m-%d') if project.end_date else '' }}">
+                    </div>
+                    <div class="field">
+                        <label>Budget</label>
+                        <input type="number" step="0.01" name="budget" value="{{ project.budget if project.budget is not none else '' }}">
+                    </div>
+                    <div class="field">
+                        <label>Progress (%)</label>
+                        <input type="number" name="progress" min="0" max="100" step="1" value="{{ project.progress if project.progress is not none else 0 }}" required>
+                    </div>
+                    <div class="field field-full">
+                        <label>Description</label>
+                        <textarea name="description" rows="3">{{ project.description or '' }}</textarea>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="button button-secondary">Update Project</button>
+                    </div>
+                </form>
+
+                <div class="nested-grid">
+                    <section>
+                        <div class="section-title">
+                            <h3>Files</h3>
+                        </div>
+                        <form method="post" enctype="multipart/form-data" action="{{ url_for('clients.upload_project_file', project_id=project.id) }}" class="stack-form">
+                            <label>Title</label>
+                            <input type="text" name="title" placeholder="Optional file title">
+                            <label>Choose file</label>
+                            <input type="file" name="file" required>
+                            <button type="submit" class="button">Upload File</button>
+                        </form>
+                        <div class="mini-list">
+                            {% for file in project.files %}
+                                <div class="mini-item">
+                                    <div>
+                                        <strong>{{ file.title }}</strong>
+                                        <small>{{ file.original_name }}</small>
+                                    </div>
+                                    <div class="inline-actions">
+                                        <a class="button button-secondary" href="{{ url_for('clients.download_project_file', file_id=file.id) }}">Download</a>
+                                        <form method="post" action="{{ url_for('clients.delete_project_file', file_id=file.id) }}">
+                                            <button type="submit" class="button button-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p class="empty-state">No files uploaded.</p>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <section>
+                        <div class="section-title">
+                            <h3>Reports</h3>
+                        </div>
+                        <form method="post" enctype="multipart/form-data" action="{{ url_for('clients.create_project_report', project_id=project.id) }}" class="stack-form">
+                            <label>Title</label>
+                            <input type="text" name="title" required>
+                            <label>Summary</label>
+                            <textarea name="summary" rows="3"></textarea>
+                            <label>Attachment</label>
+                            <input type="file" name="report_file">
+                            <button type="submit" class="button">Add Report</button>
+                        </form>
+                        <div class="mini-list">
+                            {% for report in project.reports %}
+                                <div class="mini-item">
+                                    <div>
+                                        <strong>{{ report.title }}</strong>
+                                        <small>{{ report.summary or 'No summary' }}</small>
+                                    </div>
+                                    <div class="inline-actions">
+                                        {% if report.stored_name %}
+                                            <a class="button button-secondary" href="{{ url_for('clients.download_project_report', report_id=report.id) }}">Download</a>
+                                        {% endif %}
+                                        <form method="post" action="{{ url_for('clients.delete_project_report', report_id=report.id) }}">
+                                            <button type="submit" class="button button-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p class="empty-state">No reports yet.</p>
+                            {% endfor %}
+                        </div>
+                    </section>
+                </div>
+            </article>
+        {% else %}
+            <article class="panel">
+                <p class="empty-state">No projects for this client yet.</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}

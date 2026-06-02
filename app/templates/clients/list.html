@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Directory</p>
+            <h1>Clients</h1>
+            <p class="muted">Search, review, and manage your client portfolio.</p>
+        </div>
+        <a class="button" href="{{ url_for('clients.create_client') }}">New Client</a>
+    </section>
+
+    <section class="panel">
+        <form method="get" class="toolbar">
+            <input type="search" name="q" placeholder="Search by name, company, or email" value="{{ query }}">
+            <button type="submit" class="button">Search</button>
+        </form>
+
+        <div class="table-list">
+            <div class="table-head">
+                <span>Client</span>
+                <span>Contact</span>
+                <span>Sales Responsible</span>
+                <span>Executive Manager</span>
+                <span>Status</span>
+                <span>Projects</span>
+                <span>Actions</span>
+            </div>
+            {% for client in clients %}
+                <div class="table-row">
+                    <span>
+                        <a href="{{ url_for('clients.client_detail', client_id=client.id) }}">
+                            <strong>{{ client.name }}</strong>
+                            <small>{{ client.company }}</small>
+                        </a>
+                    </span>
+                    <span>{{ client.email }}</span>
+                    <span>{{ client.sales_responsible or 'Not assigned' }}</span>
+                    <span>{{ client.executive_manager or 'Not assigned' }}</span>
+                    <span>{{ client.status }}</span>
+                    <span>{{ client.projects|length }}</span>
+                    <span class="inline-actions">
+                        <a class="button button-secondary" href="{{ url_for('clients.client_detail', client_id=client.id) }}">Open</a>
+                        {% if client.status != 'Converted' %}
+                            <form method="post" action="{{ url_for('clients.convert_client', id=client.id) }}">
+                                <button type="submit" class="button">Convert</button>
+                            </form>
+                        {% else %}
+                            <button type="button" class="button button-disabled" disabled>Converted</button>
+                        {% endif %}
+                    </span>
+                </div>
+            {% else %}
+                <p class="empty-state">No matching clients found.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

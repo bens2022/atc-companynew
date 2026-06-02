@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Pipeline{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <p class="eyebrow">Pipeline</p>
+            <h1>Pipeline Table</h1>
+            <p class="muted">Track construction opportunities, consultant follow-ups, and awarded records ready for conversion.</p>
+        </div>
+        <div class="inline-actions">
+            {% if current_user.role|default('admin') == 'admin' %}
+                <form method="post" action="{{ url_for('pipeline.delete_all_records') }}" onsubmit="return confirm('Are you sure?');">
+                    <button type="submit" class="button button-danger">Delete All</button>
+                </form>
+            {% endif %}
+            <a class="button button-secondary" href="{{ url_for('pipeline.export_excel') }}">Export Excel</a>
+            <a class="button" href="{{ url_for('pipeline.create_pipeline_record') }}">New Record</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <form method="get" class="toolbar">
+            <label for="pipeline-search" class="muted">Search</label>
+            <input id="pipeline-search" type="text" name="q" value="{{ search_query }}" placeholder="Code, client, or company">
+            <label for="pipeline-status" class="muted">Filter by status</label>
+            <select id="pipeline-status" name="status">
+                <option value="">All</option>
+                {% for filter_value in pipeline_filters %}
+                    <option value="{{ filter_value }}" {% if selected_filter == filter_value %}selected{% endif %}>{{ filter_value }}</option>
+                {% endfor %}
+            </select>
+            <label for="pipeline-location" class="muted">Location</label>
+            <select id="pipeline-location" name="location">
+                <option value="">All</option>
+                {% for filter_value in location_filters %}
+                    <option value="{{ filter_value }}" {% if selected_location == filter_value %}selected{% endif %}>{{ filter_value|upper }}</option>
+                {% endfor %}
+            </select>
+            <label for="pipeline-project-type" class="muted">Project Type</label>
+            <select id="pipeline-project-type" name="project_type">
+                <option value="">All</option>
+                {% for filter_value in project_type_filters %}
+                    <option value="{{ filter_value }}" {% if selected_project_type == filter_value %}selected{% endif %}>{{ filter_value|upper }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="button">Filter</button>
+        </form>
+
+        <div class="table-list pipeline-card-list">
+            {% for record in records %}
+                {% set company_display = record.company_name or (record.client.company if record.client and record.client.company != 'Imported Client' else '') %}
+                {% set client_display = record.client_name or (record.client.name if record.client and record.client.name != 'Imported Client' else '') %}
+                <article class="pipeline-card">
+                    <div class="pipeline-card-row">
+                        <div class="pipeline-code-title">{{ record.project_code or 'No code generated' }}</div>
+                        <div class="pipeline-inline-field">
+                            <strong>{{ company_display or 'Not set' }}</strong>
+                        </div>
+                        <div class="pipeline-inline-field">
+                            <strong>{{ client_display or 'Not set' }}</strong>
+                        </div>
+                        <div class="pipeline-inline-field">
+                            <strong>{{ record.phone or 'No phone' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="pipeline-row-status">
+                        <span class="status-pill stage-{{ record.stage|lower }}">{{ record.stage }}</span>
+                        {% if record.converted_project_id %}
+                            <span class="status-pill stage-converted">Converted</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="pipeline-card-actions inline-actions">
+                        <a class="button button-secondary" href="{{ url_for('pipeline.pipeline_record_detail', record_id=record.id) }}">View</a>
+                        <a class="button button-secondary" href="{{ url_for('pipeline.edit_pipeline_record', record_id=record.id) }}">Edit</a>
+                    </div>
+                </article>
+            {% else %}
+                <p class="empty-state">No pipeline records yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}
